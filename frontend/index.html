@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#05060a" />
+  <title>FIXLY AI — Show it. Understand it. Fix it.</title>
+  <meta
+    name="description"
+    content="Upload a screenshot, photo, error message, document, or device screen. FIXLY AI explains what it sees, why it matters, and what to do next."
+  />
+  <meta name="author" content="FIXLY AI" />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FIXLY AI" />
+  <meta property="og:title" content="FIXLY AI — Show it. Understand it. Fix it." />
+  <meta
+    property="og:description"
+    content="A visual troubleshooting assistant. Upload an image, ask a question, and get clear, practical next steps."
+  />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FIXLY AI — Show it. Understand it. Fix it." />
+  <meta
+    name="twitter:description"
+    content="Upload a screenshot, photo, error, or document and turn confusion into clear next steps."
+  />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#analyzer">Skip to the analyzer</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="aurora aurora-one"></span>
+    <span class="aurora aurora-two"></span>
+    <span class="aurora aurora-three"></span>
+    <span class="grid-overlay"></span>
+    <span class="noise-overlay"></span>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="#home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M9 8.5h11.5a3.5 3.5 0 0 1 0 7H15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M9 8.5V24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="23" cy="21" r="2.6" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">FIXLY<span> AI</span></span>
+      </a>
+
+      <nav class="site-nav" id="siteNav" aria-label="Main navigation">
+        <a class="nav-link" href="#home">Home</a>
+        <a class="nav-link" href="#how-it-works">How It Works</a>
+        <a class="nav-link" href="#examples">Examples</a>
+        <a class="nav-link" href="#about">About</a>
+        <a class="btn btn-primary btn-sm nav-cta" href="#analyzer">
+          Analyze an image
+          <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </nav>
+
+      <button
+        class="nav-toggle"
+        id="navToggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="siteNav"
+        aria-label="Open navigation menu"
+      >
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow hero-eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            AI visual troubleshooting
+          </p>
+
+          <h1 class="hero-title">FIXLY <span class="gradient-text">AI</span></h1>
+          <p class="hero-tagline">Show it. Understand it. <span>Fix it.</span></p>
+          <p class="hero-lede">
+            Upload a screenshot, photo, error message, document, product, or device screen.
+            FIXLY AI reads the visual details, explains what is going on, and gives you a clear
+            path forward.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#analyzer">
+              Upload &amp; Analyze
+              <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#how-it-works">See how it works</a>
+          </div>
+
+          <ul class="hero-proof" aria-label="Product highlights">
+            <li>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Private by design
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              No account needed
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Vision-capable AI
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <span class="orbit orbit-one"></span>
+          <span class="orbit orbit-two"></span>
+
+          <div class="vision-card">
+            <div class="vision-chrome">
+              <span class="chrome-dots"><i></i><i></i><i></i></span>
+              <span class="chrome-title">screen_capture.png</span>
+              <span class="chrome-live"><i></i> VISION</span>
+            </div>
+
+            <div class="vision-body">
+              <div class="vision-frame">
+                <div class="mock-app">
+                  <div class="mock-sidebar">
+                    <span class="mock-logo"></span>
+                    <span class="mock-nav w-80"></span>
+                    <span class="mock-nav w-60"></span>
+                    <span class="mock-nav w-70"></span>
+                  </div>
+                  <div class="mock-main">
+                    <span class="mock-line w-40 strong"></span>
+                    <span class="mock-line w-75"></span>
+                    <span class="mock-line w-55"></span>
+                    <div class="mock-alert">
+                      <span class="mock-alert-icon">!</span>
+                      <span class="mock-alert-copy">
+                        <span class="mock-line w-90"></span>
+                        <span class="mock-line w-65"></span>
+                      </span>
+                    </div>
+                    <span class="mock-line w-50"></span>
+                    <span class="mock-line w-70"></span>
+                  </div>
+                </div>
+                <span class="scan-beam"></span>
+                <span class="frame-corner tl"></span>
+                <span class="frame-corner tr"></span>
+                <span class="frame-corner bl"></span>
+                <span class="frame-corner br"></span>
+              </div>
+
+              <div class="vision-readout">
+                <div class="readout-item">
+                  <span class="readout-label">Mode</span>
+                  <span class="readout-value">Visual reasoning</span>
+                </div>
+                <div class="readout-item">
+                  <span class="readout-label">Output</span>
+                  <span class="readout-value">Guided fix</span>
+                </div>
+              </div>
+
+              <div class="vision-tags">
+                <span>Reads text</span>
+                <span>Finds causes</span>
+                <span>Builds steps</span>
+              </div>
+            </div>
+          </div>
+
+          <span class="float-chip chip-one">
+            <svg viewBox="0 0 16 16" fill="none">
+              <rect x="2.5" y="3.5" width="11" height="9" rx="1.6" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M2.5 6.5h11" stroke="currentColor" stroke-width="1.2"/>
+            </svg>
+            Screenshots
+          </span>
+          <span class="float-chip chip-two">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M8 2.5 14 13H2L8 2.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M8 6.5v3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              <circle cx="8" cy="11.4" r="0.7" fill="currentColor"/>
+            </svg>
+            Error messages
+          </span>
+          <span class="float-chip chip-three">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M4 2.5h5l3 3v8H4v-11Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M9 2.5v3h3M6 9h4M6 11h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            Documents
+          </span>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="hero-support" aria-label="Supported input types">
+          <span class="hero-support-label">Built for the everyday confusing things</span>
+          <div class="support-list">
+            <span>Windows errors</span>
+            <span>Phone screenshots</span>
+            <span>App errors</span>
+            <span>Device warnings</span>
+            <span>Product photos</span>
+            <span>Bills &amp; documents</span>
+            <span>Confusing screens</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="analyzer-section" id="analyzer">
+      <div class="container">
+        <div class="section-head centered">
+          <p class="eyebrow">Analysis console</p>
+          <h2>Turn a confusing image into clear next steps</h2>
+          <p class="section-lede">
+            Upload what you are seeing. Add a question if you have one. FIXLY AI will inspect the
+            image and build a practical, structured answer.
+          </p>
+        </div>
+
+        <div class="analyzer-shell" id="analyzerShell">
+          <div class="analyzer-topbar">
+            <div class="analyzer-status">
+              <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+              <span id="statusLabel" aria-live="polite">Ready for an image</span>
+            </div>
+            <span class="console-tag">FIXLY VISION ENGINE</span>
+          </div>
+
+          <div class="config-banner" id="configBanner" hidden>
+            <span class="config-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M10 3 18 17H2L10 3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M10 8v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="10" cy="14.6" r="0.8" fill="currentColor"/>
+              </svg>
+            </span>
+            <div>
+              <strong>AI provider not connected.</strong>
+              Add your API key to <code>backend/.env</code> and restart the server to enable real
+              analysis.
+            </div>
+          </div>
+
+          <form class="analyzer-form" id="analyzeForm" novalidate>
+            <div class="upload-wrap">
+              <label
+                class="dropzone"
+                id="dropzone"
+                for="fileInput"
+                tabindex="0"
+                role="button"
+                aria-describedby="uploadHelp"
+              >
+                <span class="dropzone-glow" aria-hidden="true"></span>
+                <span class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none">
+                    <path d="M16 21V8m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M8 20v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <span class="dropzone-title">Drop your image here</span>
+                <span class="dropzone-sub">or <span class="text-link">click to browse</span> · paste with Ctrl/⌘ + V</span>
+                <span class="dropzone-hint">
+                  JPG, PNG, WebP or GIF · up to <span id="maxSizeLabel">10 MB</span>
+                </span>
+                <span class="dropzone-corners" aria-hidden="true"></span>
+              </label>
+              <input
+                class="visually-hidden"
+                type="file"
+                id="fileInput"
+                name="image"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                aria-describedby="uploadHelp"
+              />
+              <p class="visually-hidden" id="uploadHelp">
+                Upload a JPG, PNG, WebP, or GIF image up to the stated size limit. You can also drag
+                and drop, or paste an image from your clipboard.
+              </p>
+
+              <div class="preview" id="previewStage" hidden>
+                <div class="preview-media">
+                  <img id="previewImage" src="" alt="Preview of the selected image" />
+                  <span class="preview-badge">Selected</span>
+                  <span class="preview-scan" aria-hidden="true"></span>
+                </div>
+                <div class="preview-side">
+                  <div class="preview-file">
+                    <span class="file-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20" fill="none">
+                        <rect x="2.5" y="3.5" width="15" height="13" rx="2" stroke="currentColor" stroke-width="1.3"/>
+                        <circle cx="7" cy="8" r="1.4" stroke="currentColor" stroke-width="1.2"/>
+                        <path d="m4 14 4-4 3 3 2-2 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </span>
+                    <div class="preview-file-copy">
+                      <p class="file-name" id="fileName">image</p>
+                      <p class="file-meta" id="fileMeta">—</p>
+                    </div>
+                  </div>
+                  <p class="preview-note">
+                    Make sure the image is sharp and shows the full problem. Crop out anything you
+                    do not want to share.
+                  </p>
+                  <div class="preview-actions">
+                    <button class="btn btn-ghost btn-sm" type="button" id="changeImage">Change image</button>
+                    <button class="btn btn-danger-ghost btn-sm" type="button" id="removeImage">Remove</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="question-field">
+              <div class="label-row">
+                <label for="question">What do you want to know?</label>
+                <span class="optional">Optional</span>
+              </div>
+              <div class="textarea-wrap">
+                <textarea
+                  id="question"
+                  name="question"
+                  rows="3"
+                  maxlength="700"
+                  placeholder="e.g. Why is this happening, and how do I fix it?"
+                  aria-describedby="questionHelp"
+                ></textarea>
+                <span class="char-count" id="charCount" aria-hidden="true">0 / 700</span>
+              </div>
+              <p class="visually-hidden" id="questionHelp">
+                Optional. Describe what you want to know about the uploaded image.
+              </p>
+              <div class="question-footer">
+                <div class="suggestion-chips" aria-label="Example questions">
+                  <button class="chip" type="button" data-question="Why is this happening, and how do I fix it?">Why is this happening?</button>
+                  <button class="chip" type="button" data-question="What does this mean? Explain it simply.">What does this mean?</button>
+                  <button class="chip" type="button" data-question="What should I click or do next?">What should I do next?</button>
+                  <button class="chip" type="button" data-question="Is this an error, or is it normal?">Is this an error?</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="submit-row">
+              <p class="privacy-note">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="3" y="7" width="10" height="7" rx="1.6" stroke="currentColor" stroke-width="1.2"/>
+                  <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.2"/>
+                </svg>
+                Your image is processed securely to generate this analysis. It is not stored by
+                FIXLY AI.
+              </p>
+              <button class="btn btn-primary btn-lg analyze-btn" type="submit" id="analyzeBtn" disabled>
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span id="analyzeBtnLabel">Analyze with FIXLY AI</span>
+                <svg class="icon btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          <div class="loading-stage" id="loadingStage" hidden role="status" aria-live="polite">
+            <div class="loading-visual" aria-hidden="true">
+              <span class="loading-ring ring-a"></span>
+              <span class="loading-ring ring-b"></span>
+              <span class="loading-orb"><span></span></span>
+              <div class="loading-thumb">
+                <img id="loadingThumb" src="" alt="" />
+                <span class="loading-thumb-scan"></span>
+              </div>
+            </div>
+            <div class="loading-copy">
+              <p class="eyebrow">FIXLY Vision Engine</p>
+              <h3>Analyzing your image<span class="animated-dots" aria-hidden="true"><i></i><i></i><i></i></span></h3>
+              <p class="loading-text">
+                FIXLY is reading the visual details and preparing your solution. This usually takes
+                10–30 seconds.
+              </p>
+              <ol class="process-list" id="processList">
+                <li class="active"><span class="process-dot" aria-hidden="true"></span>Reading visual details</li>
+                <li><span class="process-dot" aria-hidden="true"></span>Understanding context</li>
+                <li><span class="process-dot" aria-hidden="true"></span>Finding the problem</li>
+                <li><span class="process-dot" aria-hidden="true"></span>Building your solution</li>
+              </ol>
+              <div class="loading-progress" aria-hidden="true"><span></span></div>
+              <div class="loading-meta">
+                <span id="elapsedTime">0:00</span>
+                <span class="loading-sep">·</span>
+                <span>General processing indicator</span>
+                <button class="link-button" type="button" id="cancelBtn">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-stage" id="resultStage" hidden tabindex="-1">
+            <div class="result-top">
+              <span class="result-badge">
+                <span class="result-check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path d="m3.2 8.4 3.1 3.1 6.5-7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                Analysis complete
+              </span>
+              <div class="result-headline">
+                <div>
+                  <p class="result-kicker">FIXLY AI Report</p>
+                  <h3 id="resultTitle">Your analysis is ready</h3>
+                </div>
+                <span class="meta-pill" id="resultCategory" hidden></span>
+              </div>
+              <div class="result-meta">
+                <span class="meta-pill" id="resultTiming" hidden></span>
+                <span class="meta-confidence" id="resultConfidence" hidden>
+                  <span class="confidence-bars" id="confidenceBars" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span id="confidenceLabel">Confidence</span>
+                </span>
+                <span class="meta-note">Generated from your image</span>
+              </div>
+              <p class="confidence-reason" id="confidenceReason" hidden></p>
+            </div>
+
+            <div class="result-grid" id="resultGrid"></div>
+
+            <div class="result-empty" id="resultEmpty" hidden>
+              <span class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div>
+                <h4>I couldn't confidently identify the problem.</h4>
+                <p>Try a clearer image, the full error message, or a screenshot with more context.</p>
+                <ul id="followUpList"></ul>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button class="btn btn-primary" type="button" id="analyzeAnother">
+                Analyze another image
+                <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="btn btn-ghost" type="button" id="copyResult">
+                <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="7" y="7" width="9" height="10" rx="1.6" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="M13 7V5.6A1.6 1.6 0 0 0 11.4 4H5.6A1.6 1.6 0 0 0 4 5.6v7.8A1.6 1.6 0 0 0 5.6 15H7" stroke="currentColor" stroke-width="1.4"/>
+                </svg>
+                Copy analysis
+              </button>
+            </div>
+          </div>
+
+          <div class="error-stage" id="errorStage" hidden role="alert">
+            <span class="error-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="10" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M14 9v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="14" cy="19" r="1" fill="currentColor"/>
+              </svg>
+            </span>
+            <h3 id="errorTitle">Something went wrong</h3>
+            <p id="errorMessage">We could not complete the analysis. Please try again.</p>
+            <div class="error-actions">
+              <button class="btn btn-primary" type="button" id="retryBtn">Try again</button>
+              <button class="btn btn-ghost" type="button" id="errorResetBtn">Choose another image</button>
+            </div>
+            <p class="error-hint">
+              If this keeps happening, try a smaller image or check the server terminal for
+              configuration details.
+            </p>
+          </div>
+
+          <div class="analyzer-footer">
+            <span class="footer-dot" aria-hidden="true"></span>
+            FIXLY AI can make mistakes. Verify important details, and consult a qualified
+            professional for medical, legal, financial, or safety-critical issues.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section how-section" id="how-it-works">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2>Three steps from confusion to clarity</h2>
+          <p class="section-lede">
+            No prompt engineering. No account setup. Just show FIXLY AI what you are looking at.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card reveal">
+            <div class="step-card-top">
+              <span class="step-number">01</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 16V5m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M5 15v2.5A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </div>
+            <h3>Upload</h3>
+            <p>Show FIXLY AI what you are dealing with — a screenshot, photo, document, or warning screen.</p>
+            <ul>
+              <li>Screenshots and error messages</li>
+              <li>Device and machine displays</li>
+              <li>Products, bills, and documents</li>
+            </ul>
+          </article>
+
+          <article class="step-card reveal">
+            <div class="step-card-top">
+              <span class="step-number">02</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  <path d="M8.5 11h5M11 8.5v5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </div>
+            <h3>Understand</h3>
+            <p>AI inspects the image and combines it with your question to separate evidence from guesswork.</p>
+            <ul>
+              <li>Reads visible text and details</li>
+              <li>Identifies likely causes</li>
+              <li>Flags uncertainty and missing context</li>
+            </ul>
+          </article>
+
+          <article class="step-card reveal">
+            <div class="step-card-top">
+              <span class="step-number">03</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M13 3 5 13.5h5.5L11 21l8-10.5h-5.5L13 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </div>
+            <h3>Fix</h3>
+            <p>Get a structured answer: what was found, why it happens, and the safest steps to take next.</p>
+            <ul>
+              <li>Ordered, practical instructions</li>
+              <li>A quick fix when one exists</li>
+              <li>Important warnings before you act</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section examples-section" id="examples">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Examples</p>
+          <h2>If you can see it, you can ask about it</h2>
+          <p class="section-lede">
+            These are example categories, not generated results. Upload your own image to get a real
+            analysis.
+          </p>
+        </div>
+
+        <div class="example-grid">
+          <article class="example-card reveal">
+            <span class="example-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="13" rx="1.8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M12 8v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="12" cy="14.6" r="0.8" fill="currentColor"/>
+              </svg>
+            </span>
+            <h3>Windows error</h3>
+            <p>A cryptic dialog, blue screen message, or update failure you do not recognise.</p>
+            <button class="example-action" type="button" data-question="Why is this Windows error appearing, and how do I fix it?">
+              Start with this
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </article>
+
+          <article class="example-card reveal">
+            <span class="example-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="7" y="2.5" width="10" height="19" rx="2.2" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M10.5 5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                <path d="M9.5 12h5M9.5 15h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3>Phone problem</h3>
+            <p>A settings screen, app error, storage warning, or notification that makes no sense.</p>
+            <button class="example-action" type="button" data-question="What does this phone screen mean, and what should I try?">
+              Start with this
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </article>
+
+          <article class="example-card reveal">
+            <span class="example-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="m4 8.5 8 4.5 8-4.5M12 13v7" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <h3>Product</h3>
+            <p>An unfamiliar gadget, part, label, or instruction manual you want to use safely.</p>
+            <button class="example-action" type="button" data-question="What is this product, and how do I use or check it safely?">
+              Start with this
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </article>
+
+          <article class="example-card reveal">
+            <span class="example-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M6 3h7l5 5v13H6V3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M13 3v5h5M9 12h6M9 15.5h6M9 19h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3>Document</h3>
+            <p>A bill, notice, form, or letter where you need the important points explained.</p>
+            <button class="example-action" type="button" data-question="What does this document say, and what action might I need to take?">
+              Start with this
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </article>
+
+          <article class="example-card reveal">
+            <span class="example-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3>Machine warning</h3>
+            <p>A control panel, indicator light, or fault code you want to understand before acting.</p>
+            <button class="example-action" type="button" data-question="What does this machine warning mean, and what should I check safely?">
+              Start with this
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </article>
+
+          <article class="example-card reveal">
+            <span class="example-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M3 8h18" stroke="currentColor" stroke-width="1.4"/>
+                <circle cx="6" cy="6" r="0.7" fill="currentColor"/>
+                <path d="m8 16 2.5-3 2 2 3.5-4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <h3>Website error</h3>
+            <p>A failed checkout, loading loop, broken page, or browser message blocking your task.</p>
+            <button class="example-action" type="button" data-question="Why is this website showing an error, and what can I do about it?">
+              Start with this
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </article>
+        </div>
+
+        <p class="examples-note">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M8 7.2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="8" cy="5" r="0.75" fill="currentColor"/>
+          </svg>
+          Never upload passwords, full card numbers, or private records you do not need to share.
+          Crop sensitive details before uploading.
+        </p>
+      </div>
+    </section>
+
+    <section class="section about-section" id="about">
+      <div class="container">
+        <div class="about-grid">
+          <div class="about-copy">
+            <p class="eyebrow">About FIXLY AI</p>
+            <h2>Built for the moments when “what does this mean?” has no easy answer.</h2>
+            <p>
+              FIXLY AI is a visual-first troubleshooting assistant. It reads the details in an image,
+              pairs them with your question, and turns them into an explanation you can act on —
+              without jargon and without pretending to know more than the image shows.
+            </p>
+            <ul class="about-list">
+              <li>
+                <span class="about-icon" aria-hidden="true">01</span>
+                <div>
+                  <strong>Evidence before assumptions</strong>
+                  <span>Answers call out what is visible, what is uncertain, and what is missing.</span>
+                </div>
+              </li>
+              <li>
+                <span class="about-icon" aria-hidden="true">02</span>
+                <div>
+                  <strong>Practical, ordered guidance</strong>
+                  <span>Clear steps, a quick fix when possible, and warnings before risky actions.</span>
+                </div>
+              </li>
+              <li>
+                <span class="about-icon" aria-hidden="true">03</span>
+                <div>
+                  <strong>Privacy-minded by default</strong>
+                  <span>Images are processed in memory for your request and are not stored by the app.</span>
+                </div>
+              </li>
+            </ul>
+            <a class="btn btn-primary" href="#analyzer">
+              Analyze your own image
+              <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="about-panel">
+            <div class="privacy-card">
+              <span class="privacy-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3 5 6v5c0 4.4 3 8.2 7 9.5 4-1.3 7-5.1 7-9.5V6l-7-3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                  <path d="m9.2 11.6 2 2 3.8-4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <div>
+                <h3>Your image stays yours</h3>
+                <p>
+                  Uploads are held in memory, resized for analysis, and discarded after the request.
+                  FIXLY AI does not create an image history or sell your content. Your image is sent
+                  to the AI provider configured by the operator to generate the answer.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-block">
+              <h3 class="faq-heading">Common questions</h3>
+              <details class="faq-item">
+                <summary>Is my uploaded image stored?</summary>
+                <p>
+                  Not by FIXLY AI. The server processes the image in memory and does not write it to
+                  disk. As with any AI service, the configured provider may process the image under
+                  its own data policy.
+                </p>
+              </details>
+              <details class="faq-item">
+                <summary>Do I need an account?</summary>
+                <p>No. The current version works without sign-up. Accounts, saved history, and credits are planned for a later release.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Can it diagnose medical or emergency situations?</summary>
+                <p>
+                  No. FIXLY AI is not a doctor, mechanic, lawyer, or emergency service. It can explain
+                  what an image appears to show, but high-risk situations need a qualified
+                  professional or local emergency help.
+                </p>
+              </details>
+              <details class="faq-item">
+                <summary>What if the answer says it needs more information?</summary>
+                <p>
+                  That means the image did not contain enough evidence for a reliable conclusion.
+                  Upload a sharper or wider screenshot, include the full error message, or describe
+                  what happened before the issue appeared.
+                </p>
+              </details>
+              <details class="faq-item">
+                <summary>Which AI provider powers FIXLY AI?</summary>
+                <p>
+                  The operator configures a vision-capable provider through server environment
+                  variables. The frontend always talks to this FIXLY AI server, never directly to the
+                  AI provider, and no API keys are exposed in the browser.
+                </p>
+              </details>
+            </div>
+
+            <div class="roadmap">
+              <span class="roadmap-label">On the roadmap</span>
+              <div class="roadmap-items">
+                <span>Saved analyses <em>Soon</em></span>
+                <span>Accounts &amp; credits <em>Soon</em></span>
+                <span>DO IT FOR ME <em>Future</em></span>
+              </div>
+              <p>
+                DO IT FOR ME is being designed around explicit approval and tightly scoped actions.
+                It is not available in this version.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <path d="M9 8.5h11.5a3.5 3.5 0 0 1 0 7H15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M9 8.5V24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="23" cy="21" r="2.6" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="brand-name">FIXLY<span> AI</span></span>
+          </a>
+          <p>Show it. Understand it. Fix it.</p>
+          <span class="footer-note">AI can make mistakes. Verify important details.</span>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer navigation">
+          <div>
+            <h4>Product</h4>
+            <a href="#analyzer">Analyze an image</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#examples">Examples</a>
+          </div>
+          <div>
+            <h4>Company</h4>
+            <a href="#about">About</a>
+            <a href="#about">Privacy</a>
+            <a href="#about">FAQ</a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="currentYear">2026</span> FIXLY AI. All rights reserved.</span>
+        <span class="footer-status"><span class="status-dot" aria-hidden="true"></span> Visual analysis, without the guesswork.</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript-banner">
+      FIXLY AI needs JavaScript enabled to upload and analyze an image.
+    </div>
+  </noscript>
+
+  <script src="/script.js" defer></script>
+</body>
+</html>
