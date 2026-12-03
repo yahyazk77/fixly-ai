@@ -359,98 +359,107 @@ app.use((error, req, res, next) => {
 |--------------------------------------------------------------------------
 | Start server
 |--------------------------------------------------------------------------
+|
+| Vercel imports this module from api/[...path].js and invokes the exported
+| Express app. Only start an HTTP listener when this file is executed
+| directly, so a serverless import never leaves a dangling listener.
+|
 */
 
-const server = app.listen(config.port, () => {
-  const url = `http://localhost:${config.port}`;
+if (require.main === module) {
+  const server = app.listen(config.port, () => {
+    const url = `http://localhost:${config.port}`;
 
-  console.log('');
-  console.log(
-    '  FIXLY AI - Show it. Understand it. Fix it.',
-  );
-
-  console.log(`  Server running at ${url}`);
-  console.log(`  Environment: ${config.env}`);
-  console.log(
-    `  AI provider: ${config.ai.style} / ${config.ai.model}`,
-  );
-
-  if (!config.ai.isConfigured) {
-    console.warn('');
-    console.warn(
-      '  [!] AI analysis is not configured yet.',
-    );
-
-    console.warn(
-      '    Add AI_API_KEY (and confirm AI_API_URL and AI_MODEL) in backend/.env,',
-    );
-
-    console.warn(
-      '    then restart the server.',
-    );
-  }
-
-  else {
+    console.log('');
     console.log(
-      '  AI configuration detected.',
+      '  FIXLY AI - Show it. Understand it. Fix it.',
     );
-  }
 
-  console.log('');
-});
+    console.log(`  Server running at ${url}`);
+    console.log(`  Environment: ${config.env}`);
+    console.log(
+      `  AI provider: ${config.ai.style} / ${config.ai.model}`,
+    );
 
-/*
-|--------------------------------------------------------------------------
-| Graceful shutdown
-|--------------------------------------------------------------------------
-*/
+    if (!config.ai.isConfigured) {
+      console.warn('');
+      console.warn(
+        '  [!] AI analysis is not configured yet.',
+      );
 
-function shutdown(signal) {
-  console.log(
-    `\n[server] ${signal} received, shutting down.`,
-  );
+      console.warn(
+        '    Add AI_API_KEY (and confirm AI_API_URL and AI_MODEL) in backend/.env,',
+      );
 
-  server.close(() => {
-    process.exit(0);
+      console.warn(
+        '    then restart the server.',
+      );
+    }
+
+    else {
+      console.log(
+        '  AI configuration detected.',
+      );
+    }
+
+    console.log('');
   });
 
-  setTimeout(() => {
-    process.exit(1);
-  }, 10_000).unref();
+  /*
+  |--------------------------------------------------------------------------
+  | Graceful shutdown
+  |--------------------------------------------------------------------------
+  */
+
+  function shutdown(signal) {
+    console.log(
+      `\n[server] ${signal} received, shutting down.`,
+    );
+
+    server.close(() => {
+      process.exit(0);
+    });
+
+    setTimeout(() => {
+      process.exit(1);
+    }, 10_000).unref();
+  }
+
+  process.on('SIGINT', () => {
+    shutdown('SIGINT');
+  });
+
+  process.on('SIGTERM', () => {
+    shutdown('SIGTERM');
+  });
+
+  /*
+  |--------------------------------------------------------------------------
+  | Promise errors
+  |--------------------------------------------------------------------------
+  */
+
+  process.on('unhandledRejection', (reason) => {
+    console.error(
+      '[server] Unhandled promise rejection:',
+      reason?.stack || reason?.message || reason,
+    );
+  });
+
+  /*
+  |--------------------------------------------------------------------------
+  | Unexpected exceptions
+  |--------------------------------------------------------------------------
+  */
+
+  process.on('uncaughtException', (error) => {
+    console.error(
+      '[server] Uncaught exception:',
+      error?.stack || error,
+    );
+
+    shutdown('uncaughtException');
+  });
 }
 
-process.on('SIGINT', () => {
-  shutdown('SIGINT');
-});
-
-process.on('SIGTERM', () => {
-  shutdown('SIGTERM');
-});
-
-/*
-|--------------------------------------------------------------------------
-| Promise errors
-|--------------------------------------------------------------------------
-*/
-
-process.on('unhandledRejection', (reason) => {
-  console.error(
-    '[server] Unhandled promise rejection:',
-    reason?.stack || reason?.message || reason,
-  );
-});
-
-/*
-|--------------------------------------------------------------------------
-| Unexpected exceptions
-|--------------------------------------------------------------------------
-*/
-
-process.on('uncaughtException', (error) => {
-  console.error(
-    '[server] Uncaught exception:',
-    error?.stack || error,
-  );
-
-  shutdown('uncaughtException');
-});
+module.exports = app;

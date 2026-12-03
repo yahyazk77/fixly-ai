@@ -1,0 +1,17 @@
+# Never upload local secrets to Vercel.
+backend/.env
+backend/.env.*
+.env
+.env.*
+!.env.example
+
+# Local tooling and dependencies
+node_modules/
+.git/
+.vscode/
+.vercel/
+
+# Local logs and caches
+*.log
+.cache/
+coverage/

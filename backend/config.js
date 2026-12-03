@@ -14,6 +14,7 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const env = process.env;
+const isVercel = Boolean(env.VERCEL);
 
 function readInt(name, fallback, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
   const raw = env[name];
@@ -70,7 +71,16 @@ try {
   aiApiUrl = '';
 }
 
-const maxUploadMB = Math.min(readInt('MAX_UPLOAD_MB', 10, { min: 1, max: 20 }), 20);
+// Vercel Functions accept request bodies up to 4.5 MB. Keep the app below that
+// platform limit (multipart overhead included) while preserving the normal
+// local limit everywhere else.
+const requestedMaxUploadMB = Math.min(
+  readInt('MAX_UPLOAD_MB', 10, { min: 1, max: 20 }),
+  20,
+);
+const maxUploadMB = isVercel
+  ? Math.min(requestedMaxUploadMB, 4)
+  : requestedMaxUploadMB;
 const allowedOrigins = readString('ALLOWED_ORIGINS', '')
   .split(',')
   .map((origin) => origin.trim().replace(/\/$/, ''))
@@ -80,7 +90,7 @@ const config = {
   env: readString('NODE_ENV', 'development'),
   isProduction: readString('NODE_ENV', 'development') === 'production',
   port: readInt('PORT', 3000, { min: 1, max: 65535 }),
-  trustProxy: readBool('TRUST_PROXY', false),
+  trustProxy: readBool('TRUST_PROXY', isVercel),
   allowedOrigins,
   maxUploadMB,
   maxUploadBytes: maxUploadMB * 1024 * 1024,

@@ -36,8 +36,11 @@ FIXLY-AI/
 │   ├── favicon.svg         # Brand favicon
 │   └── robots.txt          # Crawler rules (keeps the API out of search results)
 │
+├── api/
+│   └── [...path].js        # Vercel serverless entry (re-exports the Express app)
+│
 ├── backend/
-│   ├── server.js           # Express app, security middleware, static serving
+│   ├── server.js           # Express app, security middleware, local server entry
 │   ├── config.js           # Environment parsing and defaults
 │   ├── prompts.js          # System prompt and user prompt builder
 │   ├── .env                # Your local secrets/configuration (never commit)
@@ -52,6 +55,8 @@ FIXLY-AI/
 │       └── analysisResponse.js  # JSON parsing, normalisation, fallbacks
 │
 ├── package.json
+├── vercel.json             # Vercel static output + function configuration
+├── .vercelignore           # Keeps local secrets out of Vercel uploads
 ├── README.md
 └── .gitignore
 ```
@@ -326,9 +331,51 @@ The frontend states this clearly. Do not upload passwords, full payment card num
 
 ---
 
-## 12. Deployment considerations
+## 12. Deployment
 
-FIXLY AI is a standard Node/Express app and can run on Render, Railway, Fly.io, a VPS, or inside a container.
+### Vercel
+
+The project is configured for Vercel without changing the local workflow:
+
+- `api/[...path].js` exports the existing Express app as one Vercel Function. All `/api/*` routes continue to use the same validation, image pipeline, OpenRouter call, rate limiting, and error handling.
+- `vercel.json` serves `frontend/` as the static site and keeps the API function separate. No build command is required.
+- `backend/.env` is excluded from Vercel uploads by `.vercelignore`; provide the values in the Vercel dashboard instead.
+- The frontend already uses relative `/api/...` URLs, so it works on the Vercel domain and on custom domains without a base-URL change.
+
+Vercel project settings:
+
+| Setting | Value |
+| --- | --- |
+| Framework Preset | `Other` (also set in `vercel.json`) |
+| Root Directory | repository root |
+| Build Command | empty / disabled |
+| Output Directory | `frontend` |
+| Node.js Version | 20.9+ (22 or 24 recommended) |
+| Install Command | default (`npm install` / `npm ci`) |
+
+Add these environment variables in **Project Settings → Environment Variables** for Production and Preview:
+
+```env
+NODE_ENV=production
+AI_API_KEY=your_private_openrouter_key
+AI_API_URL=https://openrouter.ai/api/v1/chat/completions
+AI_MODEL=openai/gpt-4o-mini
+AI_API_STYLE=openai
+```
+
+`AI_API_KEY` is read only inside the serverless function. Never add it to frontend files or any `NEXT_PUBLIC_`/browser-exposed variable.
+
+Vercel Functions accept request bodies up to **4.5 MB**. When `VERCEL` is present, `backend/config.js` automatically caps `MAX_UPLOAD_MB` at **4 MB** so multipart overhead stays safely under the platform limit; `/api/config` reports the effective value to the frontend. Local runs keep the normal limit. `TRUST_PROXY` defaults to `true` on Vercel so rate limiting sees the real client IP through the platform proxy.
+
+Deployment limitations to be aware of:
+
+- The in-memory rate limiter is per function instance, so it is approximate across serverless instances. Use a managed rate-limit store if you need a strict global limit.
+- Vercel does not keep local files between requests. FIXLY AI already processes images in memory and writes nothing to disk, so this is compatible.
+- Vercel requires Node.js 20.9+ for the installed `sharp` version.
+
+### Other Node hosts
+
+FIXLY AI also runs on Render, Railway, Fly.io, a VPS, or inside a container.
 
 General steps:
 
