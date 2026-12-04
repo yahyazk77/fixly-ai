@@ -14,12 +14,13 @@
   const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
   const CLIENT_TIMEOUT_MS = 90_000;
   const DEFAULT_MAX_UPLOAD_MB = 10;
-  const DEFAULT_MAX_QUESTION = 700;
+  const DEFAULT_MAX_QUESTION = 2000;
+  const DEFAULT_MAX_CHAT = 2000;
 
   const state = {
     file: null,
     previewUrl: null,
-    status: 'idle',
+    status: 'idle', // idle | selected | analyzing | result | error
     controller: null,
     abortReason: null,
     elapsedTimer: null,
@@ -28,10 +29,19 @@
     startedAt: 0,
     lastResult: null,
     dragDepth: 0,
+    language: 'auto',
+    agent: 'general',
+    conversation: [], // {role:'user'|'assistant', content:string}
+    contextImage: null, // File used for current analysis context
+    chatFile: null,
+    chatBusy: false,
     config: {
       configured: null,
       maxUploadMB: DEFAULT_MAX_UPLOAD_MB,
       maxQuestionLength: DEFAULT_MAX_QUESTION,
+      maxChatMessageLength: DEFAULT_MAX_CHAT,
+      languages: [],
+      agents: [],
     },
   };
 
@@ -46,17 +56,21 @@
     steps: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 5.5h9M7 10h9M7 14.5h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M4 5.5h.01M4 10h.01M4 14.5h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     quick: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M11 2.5 4.5 11H9l-.8 6.5 7.3-9H10.8L11 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
     warning: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 17.5 6v4.6c0 3.7-3 6.7-7.5 7.9-4.5-1.2-7.5-4.2-7.5-7.9V6L10 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 7v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="13.7" r="0.8" fill="currentColor"/></svg>',
+    prevention: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 16.5 5.5v4.2c0 3.2-2.6 5.8-6.5 6.8-3.9-1-6.5-3.6-6.5-6.8V5.5L10 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="m7 10 2 2 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    evidence: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.3"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
     check: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.3"/><path d="m6.5 10.2 2.4 2.4 4.8-5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     error: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.3"/><path d="M10 6v4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13.8" r="0.9" fill="currentColor"/></svg>',
   };
 
   const CARD_LABELS = {
     summary: 'What I found',
-    problem: 'The problem',
-    why: 'Why this happens',
-    steps: 'What you should do',
+    problem: 'Problem detected',
+    why: 'Possible cause',
+    evidence: 'Evidence',
+    steps: 'Recommended solution',
     quickFix: 'Quick fix',
-    warning: 'Important',
+    warning: 'Warning / safety',
+    prevention: 'Prevention',
   };
 
   document.addEventListener('DOMContentLoaded', initializeApp);
@@ -83,7 +97,7 @@
   function cacheElements() {
     const ids = [
       'siteHeader', 'siteNav', 'navToggle',
-      'fileInput', 'dropzone', 'uploadWrap', 'previewStage', 'previewImage',
+      'fileInput', 'dropzone', 'previewStage', 'previewImage',
       'fileName', 'fileMeta', 'changeImage', 'removeImage',
       'question', 'charCount', 'analyzeForm', 'analyzeBtn', 'analyzeBtnLabel',
       'configBanner', 'maxSizeLabel', 'analyzerShell', 'statusLabel',
@@ -93,6 +107,8 @@
       'resultGrid', 'resultEmpty', 'followUpList', 'analyzeAnother', 'copyResult',
       'errorStage', 'errorTitle', 'errorMessage', 'retryBtn', 'errorResetBtn',
       'toastRegion', 'currentYear',
+      'languageSelect', 'agentSelect', 'chatPanel', 'chatLog', 'chatForm', 'chatInput', 'chatSendBtn',
+      'chatImageInput', 'chatAttachment', 'chatAttachmentName', 'chatAttachmentRemove', 'chatQuickActions',
     ];
 
     for (const id of ids) {
@@ -127,7 +143,28 @@
       analyzeImage();
     });
 
-    els.question.addEventListener('input', updateCharCount);
+    els.question.addEventListener('input', () => {
+      updateCharCount();
+      syncAnalyzeButton();
+    });
+    els.question.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        if (event.isComposing) return;
+        event.preventDefault();
+        analyzeImage();
+      }
+    });
+
+    if (els.languageSelect) {
+      els.languageSelect.addEventListener('change', () => {
+        state.language = els.languageSelect.value || 'auto';
+      });
+    }
+    if (els.agentSelect) {
+      els.agentSelect.addEventListener('change', () => {
+        state.agent = els.agentSelect.value === 'coding' ? 'coding' : 'general';
+      });
+    }
 
     document.querySelectorAll('[data-question]').forEach((button) => {
       button.addEventListener('click', () => applyQuestion(button.dataset.question, button));
@@ -150,6 +187,32 @@
       scrollToAnalyzer();
     });
     els.copyResult.addEventListener('click', copyAnalysis);
+
+    if (els.chatForm) {
+      els.chatForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        sendChatMessage();
+      });
+    }
+    if (els.chatInput) {
+      els.chatInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          if (event.isComposing) return;
+          event.preventDefault();
+          sendChatMessage();
+        }
+      });
+    }
+    if (els.chatImageInput) {
+      els.chatImageInput.addEventListener('change', () => {
+        const file = els.chatImageInput.files && els.chatImageInput.files[0];
+        if (file) setChatAttachment(file);
+        els.chatImageInput.value = '';
+      });
+    }
+    if (els.chatAttachmentRemove) {
+      els.chatAttachmentRemove.addEventListener('click', clearChatAttachment);
+    }
 
     bindDropZone();
     bindPaste();
@@ -279,7 +342,7 @@
       const data = await response.json();
       if (!data || !data.success || !data.config) return;
 
-      const { configured, maxUploadMB, maxQuestionLength } = data.config;
+      const { configured, maxUploadMB, maxQuestionLength, maxChatMessageLength, languages } = data.config;
       state.config.configured = configured === true;
       if (Number.isFinite(maxUploadMB) && maxUploadMB > 0) {
         state.config.maxUploadMB = maxUploadMB;
@@ -288,9 +351,35 @@
       if (Number.isFinite(maxQuestionLength) && maxQuestionLength > 0) {
         state.config.maxQuestionLength = maxQuestionLength;
         els.question.maxLength = maxQuestionLength;
-        updateCharCount();
       }
-
+      if (Number.isFinite(maxChatMessageLength) && maxChatMessageLength > 0) {
+        state.config.maxChatMessageLength = maxChatMessageLength;
+        if (els.chatInput) els.chatInput.maxLength = maxChatMessageLength;
+      }
+      if (Array.isArray(languages) && languages.length && els.languageSelect) {
+        state.config.languages = languages;
+        els.languageSelect.replaceChildren(...languages.map((lang) => {
+          const opt = document.createElement('option');
+          opt.value = lang.code;
+          opt.textContent = lang.nativeLabel && lang.nativeLabel !== lang.label
+            ? (lang.code === 'auto' || lang.code === 'en' || lang.code === 'ur-latn' ? lang.label : `${lang.nativeLabel} (${lang.label})`)
+            : lang.label;
+          return opt;
+        }));
+        els.languageSelect.value = state.language;
+      }
+      if (Array.isArray(data.config.agents) && els.agentSelect) {
+        state.config.agents = data.config.agents;
+        els.agentSelect.replaceChildren(...data.config.agents.map((a) => {
+          const opt = document.createElement('option');
+          opt.value = a.id;
+          opt.textContent = a.label;
+          return opt;
+        }));
+        els.agentSelect.value = state.agent;
+      }
+      updateCharCount();
+      syncAnalyzeButton();
       els.configBanner.hidden = state.config.configured !== false;
     } catch {
       // The UI still works; a failed request will show a friendly error.
@@ -401,35 +490,51 @@
 
   function bindDropZone() {
     const zone = els.dropzone;
+    const shell = els.analyzerShell;
 
-    zone.addEventListener('dragenter', (event) => {
+    const setDrag = (on) => {
+      zone.classList.toggle('is-dragging', on);
+      if (shell) shell.classList.toggle('is-dragging', on);
+    };
+
+    const onEnter = (event) => {
+      const types = event.dataTransfer && Array.from(event.dataTransfer.types || []);
+      if (!types || !types.includes('Files')) return;
       event.preventDefault();
       state.dragDepth += 1;
-      zone.classList.add('is-dragging');
-    });
-
-    zone.addEventListener('dragover', (event) => {
+      setDrag(true);
+    };
+    const onOver = (event) => {
+      const types = event.dataTransfer && Array.from(event.dataTransfer.types || []);
+      if (!types || !types.includes('Files')) return;
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-    });
-
-    zone.addEventListener('dragleave', (event) => {
+    };
+    const onLeave = (event) => {
+      const types = event.dataTransfer && Array.from(event.dataTransfer.types || []);
+      if (!types || !types.includes('Files')) return;
       event.preventDefault();
       state.dragDepth = Math.max(0, state.dragDepth - 1);
-      if (state.dragDepth === 0) zone.classList.remove('is-dragging');
-    });
-
-    zone.addEventListener('drop', (event) => {
+      if (state.dragDepth === 0) setDrag(false);
+    };
+    const onDrop = (event) => {
+      const files = event.dataTransfer && event.dataTransfer.files;
+      const types = event.dataTransfer && Array.from(event.dataTransfer.types || []);
+      if ((!files || !files.length) && !(types && types.includes('Files'))) return;
       event.preventDefault();
       state.dragDepth = 0;
-      zone.classList.remove('is-dragging');
-
-      const files = event.dataTransfer && event.dataTransfer.files;
-      if (files && files.length > 1) {
-        showToast('Please drop a single image at a time.', 'info');
-      }
-      const file = files && files[0];
+      setDrag(false);
+      if (!files || !files.length) return;
+      if (files.length > 1) showToast('Please drop a single image at a time.', 'info');
+      const file = files[0];
       if (file) handleFileSelection(file);
+    };
+
+    [zone, shell].filter(Boolean).forEach((el) => {
+      el.addEventListener('dragenter', onEnter);
+      el.addEventListener('dragover', onOver);
+      el.addEventListener('dragleave', onLeave);
+      el.addEventListener('drop', onDrop);
     });
   }
 
@@ -465,6 +570,7 @@
       const types = event.dataTransfer && Array.from(event.dataTransfer.types || []);
       if (!types || !types.includes('Files')) return;
       if (els.dropzone.contains(event.target)) return;
+      if (els.analyzerShell && els.analyzerShell.contains(event.target)) return;
       event.preventDefault();
     };
 
@@ -482,6 +588,37 @@
     if (!els.question || !els.charCount) return;
     const max = Number(els.question.maxLength) > 0 ? Number(els.question.maxLength) : DEFAULT_MAX_QUESTION;
     els.charCount.textContent = `${els.question.value.length} / ${max}`;
+  }
+
+  function hasSubmissionInput() {
+    const hasText = Boolean(els.question && els.question.value.trim());
+    return Boolean(state.file) || hasText;
+  }
+
+  function syncAnalyzeButton() {
+    if (!els.analyzeBtn) return;
+    if (state.status === 'analyzing') {
+      els.analyzeBtn.disabled = true;
+      return;
+    }
+    els.analyzeBtn.disabled = !hasSubmissionInput();
+  }
+
+  function setChatAttachment(file) {
+    const validation = validateImage(file);
+    if (!validation.ok) {
+      showToast(validation.message, 'error');
+      return;
+    }
+    state.chatFile = file;
+    if (els.chatAttachmentName) els.chatAttachmentName.textContent = `Attached: ${file.name}`;
+    if (els.chatAttachment) els.chatAttachment.hidden = false;
+  }
+
+  function clearChatAttachment() {
+    state.chatFile = null;
+    if (els.chatAttachment) els.chatAttachment.hidden = true;
+    if (els.chatAttachmentName) els.chatAttachmentName.textContent = '';
   }
 
   function applyQuestion(text, sourceButton) {
@@ -512,22 +649,32 @@
   async function analyzeImage() {
     if (state.status === 'analyzing') return;
 
-    if (!state.file) {
-      showToast('Choose an image first, then start the analysis.', 'error');
+    const question = els.question.value.trim().slice(0, state.config.maxQuestionLength);
+    const hasImage = Boolean(state.file);
+    if (!hasImage && !question) {
+      showToast('Upload an image, type a problem, or both.', 'error');
       scrollToAnalyzer();
       return;
     }
 
-    const validation = validateImage(state.file);
-    if (!validation.ok) {
-      showToast(validation.message, 'error');
-      return;
+    if (hasImage) {
+      const validation = validateImage(state.file);
+      if (!validation.ok) {
+        showToast(validation.message, 'error');
+        return;
+      }
     }
 
-    const question = els.question.value.trim().slice(0, state.config.maxQuestionLength);
     const controller = new AbortController();
     state.controller = controller;
     state.abortReason = null;
+
+    // New analysis from main form starts a fresh context.
+    state.conversation = [];
+    state.contextImage = state.file || null;
+    clearChatAttachment();
+    if (els.chatLog) els.chatLog.replaceChildren();
+    if (els.chatQuickActions) { els.chatQuickActions.hidden = true; els.chatQuickActions.replaceChildren(); }
 
     startAnalyzingUI();
 
@@ -537,8 +684,10 @@
     }, CLIENT_TIMEOUT_MS);
 
     const body = new FormData();
-    body.append('image', state.file, state.file.name);
+    if (hasImage) body.append('image', state.file, state.file.name);
     if (question) body.append('question', question);
+    body.append('language', state.language || 'auto');
+    body.append('agent', state.agent || 'general');
 
     try {
       const response = await fetch('/api/analyze', {
@@ -550,11 +699,7 @@
 
       const raw = await response.text();
       let data = null;
-      try {
-        data = raw ? JSON.parse(raw) : null;
-      } catch {
-        data = null;
-      }
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
 
       if (!response.ok || !data || data.success !== true) {
         const serverMessage = data && data.error && data.error.message;
@@ -571,10 +716,18 @@
       state.lastResult = {
         analysis: data.analysis,
         meta: data.meta && typeof data.meta === 'object' ? data.meta : {},
+        question,
       };
+
+      // Seed conversation context for follow-up chat.
+      const userMsg = question || (hasImage ? '[Image uploaded for analysis]' : '');
+      if (userMsg) state.conversation.push({ role: 'user', content: userMsg });
+      const assistantMsg = buildAssistantContextMessage(data.analysis);
+      if (assistantMsg) state.conversation.push({ role: 'assistant', content: assistantMsg });
 
       renderAnalysis(data.analysis, state.lastResult.meta);
       showResultUI();
+      renderQuickActions(data.analysis);
     } catch (error) {
       handleAnalysisError(error);
     } finally {
@@ -769,8 +922,8 @@
 
   function resetAnalyzeButton() {
     els.analyzeBtn.classList.remove('is-loading');
-    els.analyzeBtn.disabled = !state.file;
     els.analyzeBtnLabel.textContent = 'Analyze with FIXLY AI';
+    syncAnalyzeButton();
   }
 
   function resetApp({ focus = true } = {}) {
@@ -787,6 +940,10 @@
     state.status = 'idle';
     state.stageIndex = 0;
     state.lastResult = null;
+    state.conversation = [];
+    state.contextImage = null;
+    state.chatBusy = false;
+    clearChatAttachment();
 
     els.fileInput.value = '';
     els.previewImage.onload = null;
@@ -806,6 +963,11 @@
     els.resultGrid.replaceChildren();
     els.resultEmpty.hidden = true;
     els.followUpList.replaceChildren();
+    const followUpHeading = els.resultEmpty ? els.resultEmpty.querySelector('h4') : null;
+    if (followUpHeading) followUpHeading.textContent = "I couldn't confidently identify the problem.";
+    if (els.chatLog) els.chatLog.replaceChildren();
+    if (els.chatInput) els.chatInput.value = '';
+    clearQuickActions();
     els.resultCategory.hidden = true;
     els.resultTiming.hidden = true;
     els.resultConfidence.hidden = true;
@@ -814,8 +976,9 @@
     els.question.value = '';
     updateCharCount();
     resetAnalyzeButton();
+    syncAnalyzeButton();
     setShellState('idle');
-    els.statusLabel.textContent = 'Ready for an image';
+    els.statusLabel.textContent = 'Ready for an image or question';
 
     if (focus) {
       requestAnimationFrame(() => els.dropzone.focus({ preventScroll: true }));
@@ -876,8 +1039,12 @@
     const why = textValue(analysis.why);
     const quickFix = textValue(analysis.quickFix);
     const warning = textValue(analysis.warning);
+    const prevention = textValue(analysis.prevention);
+    const evidence = Array.isArray(analysis.evidence) ? analysis.evidence.map(textValue).filter(Boolean).slice(0, 8) : [];
+    const nextQuestion = textValue(analysis.nextQuestion);
+    const safetyLevel = textValue(analysis.safetyLevel);
     const steps = Array.isArray(analysis.steps)
-      ? analysis.steps.map(textValue).filter(Boolean).slice(0, 15)
+      ? analysis.steps.map(textValue).filter(Boolean).slice(0, 20)
       : [];
 
     let delay = 0;
@@ -888,21 +1055,26 @@
     };
 
     if (summary) appendCard('summary', summary, { wide: true });
-    if (problem) appendCard('problem', problem, { wide: !why });
-    if (why) appendCard('why', why, { wide: !problem });
+    if (problem) appendCard('problem', problem, { wide: !why && !evidence.length });
+    if (why) appendCard('why', why, { wide: !problem && !evidence.length });
+    if (evidence.length) appendCard('evidence', evidence, { wide: !(problem && why), isSteps: false, isList: true });
     if (steps.length) appendCard('steps', steps, { wide: true, isSteps: true });
-    if (quickFix) appendCard('quickFix', quickFix, { wide: !warning });
-    if (warning) appendCard('warning', warning, { wide: !quickFix });
+    if (quickFix) appendCard('quickFix', quickFix, { wide: !(warning || prevention) });
+    if (warning || safetyLevel) {
+      const warningText = [safetyLevel ? `Safety: ${safetyLevel.toUpperCase()}` : '', warning].filter(Boolean).join('\n\n');
+      appendCard('warning', warningText, { wide: !prevention });
+    }
+    if (prevention) appendCard('prevention', prevention, { wide: !(warning || safetyLevel) && !quickFix });
 
     const isPlainText = analysis.format === 'text';
     const needsMoreInfo = analysis.needsMoreInfo === true || (!isPlainText && !problem && steps.length === 0);
-    if (needsMoreInfo) {
-      const followUp = Array.isArray(analysis.followUp)
-        ? analysis.followUp.map(textValue).filter(Boolean).slice(0, 6)
-        : [];
-
+    const followUp = Array.isArray(analysis.followUp)
+      ? analysis.followUp.map(textValue).filter(Boolean).slice(0, 6)
+      : [];
+    if (nextQuestion && !followUp.includes(nextQuestion)) followUp.unshift(nextQuestion);
+    if (needsMoreInfo || followUp.length) {
       const items = followUp.length
-        ? followUp
+        ? followUp.slice(0, 6)
         : [
             'A sharper or wider image',
             'The full error message or label',
@@ -916,7 +1088,16 @@
           return li;
         }),
       );
-      els.resultEmpty.hidden = false;
+      els.resultEmpty.hidden = !needsMoreInfo && followUp.length === 0;
+      if (followUp.length && !needsMoreInfo) {
+        // show the follow-up block as helpful next questions even if not strictly missing info
+        els.resultEmpty.hidden = false;
+        const heading = els.resultEmpty.querySelector('h4');
+        if (heading) heading.textContent = 'Helpful next questions';
+      } else {
+        const heading = els.resultEmpty.querySelector('h4');
+        if (heading) heading.textContent = "I couldn't confidently identify the problem.";
+      }
     }
 
     if (!els.resultGrid.children.length && !summary) {
@@ -959,9 +1140,10 @@
     }
   }
 
-  function createResultCard(key, content, { wide = false, isSteps = false, delay = 0 } = {}) {
+  function createResultCard(key, content, { wide = false, isSteps = false, isList = false, delay = 0 } = {}) {
     const card = document.createElement('article');
-    card.className = `result-card card-${key === 'quickFix' ? 'quick' : key === 'summary' ? 'found' : key}`;
+    const mapped = key === 'quickFix' ? 'quick' : key === 'summary' ? 'found' : key;
+    card.className = `result-card card-${mapped}`;
     if (wide) card.classList.add('span-2');
     card.style.setProperty('--delay', `${delay}ms`);
 
@@ -981,13 +1163,13 @@
     const contentEl = document.createElement('div');
     contentEl.className = 'card-content';
 
-    if (isSteps && Array.isArray(content)) {
-      const list = document.createElement('ol');
-      list.className = 'solution-steps';
+    if ((isSteps || isList) && Array.isArray(content)) {
+      const list = document.createElement(isSteps ? 'ol' : 'ul');
+      list.className = isSteps ? 'solution-steps' : 'evidence-list';
       content.forEach((step) => {
         const li = document.createElement('li');
         const body = document.createElement('div');
-        body.className = 'steps-body';
+        body.className = isSteps ? 'steps-body' : 'evidence-body';
         renderRichText(body, step);
         li.appendChild(body);
         list.appendChild(li);
@@ -1209,6 +1391,206 @@
   }
 
   /* ------------------------------------------------------------------------
+     Follow-up chat
+     ------------------------------------------------------------------------ */
+
+  function buildAssistantContextMessage(analysis) {
+    const parts = [];
+    if (analysis.title) parts.push(`Title: ${analysis.title}`);
+    if (analysis.summary) parts.push(`Summary: ${analysis.summary}`);
+    if (analysis.problem) parts.push(`Problem: ${analysis.problem}`);
+    if (analysis.why) parts.push(`Why: ${analysis.why}`);
+    if (Array.isArray(analysis.steps) && analysis.steps.length) {
+      parts.push(`Steps:\n${analysis.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`);
+    }
+    if (analysis.quickFix) parts.push(`Quick fix: ${analysis.quickFix}`);
+    if (analysis.warning) parts.push(`Warning: ${analysis.warning}`);
+    if (analysis.prevention) parts.push(`Prevention: ${analysis.prevention}`);
+    if (analysis.reply) parts.push(`Reply: ${analysis.reply}`);
+    return parts.join('\n\n').slice(0, 6000);
+  }
+
+  function appendChatBubble(role, text) {
+    if (!els.chatLog) return;
+    const item = document.createElement('div');
+    item.className = `chat-msg chat-msg--${role}`;
+    const meta = document.createElement('div');
+    meta.className = 'chat-msg-meta';
+    meta.textContent = role === 'user' ? 'You' : 'FIXLY AI';
+    const body = document.createElement('div');
+    body.className = 'chat-msg-body';
+    renderRichText(body, text);
+    item.append(meta, body);
+    els.chatLog.appendChild(item);
+    els.chatLog.scrollTop = els.chatLog.scrollHeight;
+  }
+
+  function clearQuickActions() {
+    if (!els.chatQuickActions) return;
+    els.chatQuickActions.hidden = true;
+    els.chatQuickActions.replaceChildren();
+  }
+
+  function renderQuickActions(analysis) {
+    if (!els.chatQuickActions) return;
+    clearQuickActions();
+    const actions = [];
+    const verify = textValue(analysis.verifyFixQuestion);
+    const nextQ = textValue(analysis.nextQuestion);
+    if (verify) {
+      actions.push({ label: 'Yes, fixed', value: 'Yes, this fixed the problem.' });
+      actions.push({ label: 'Still not fixed', value: 'It is still not fixed. What should I try next?' });
+    }
+    if (nextQ && !verify) {
+      actions.push({ label: 'Answer next question', value: nextQ, prefill: true });
+    }
+    if (!actions.length) return;
+    els.chatQuickActions.hidden = false;
+    actions.forEach((a) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip chat-action-chip';
+      btn.textContent = a.label;
+      btn.addEventListener('click', () => {
+        if (a.prefill) {
+          if (els.chatInput) { els.chatInput.value = a.value; els.chatInput.focus(); }
+          return;
+        }
+        if (els.chatInput) els.chatInput.value = a.value;
+        sendChatMessage();
+      });
+      els.chatQuickActions.appendChild(btn);
+    });
+  }
+
+  async function sendChatMessage() {
+    if (state.chatBusy || state.status === 'analyzing') return;
+    const message = els.chatInput ? els.chatInput.value.trim().slice(0, state.config.maxChatMessageLength) : '';
+    const hasChatImage = Boolean(state.chatFile);
+    if (!message && !hasChatImage) {
+      showToast('Type a follow-up message or attach an image.', 'info');
+      return;
+    }
+
+    // If no prior result, route through main analysis flow.
+    if (!state.lastResult) {
+      const pendingFile = state.chatFile;
+      clearChatAttachment();
+      if (els.chatInput) els.chatInput.value = '';
+      if (pendingFile && !state.file) {
+        handleFileSelection(pendingFile);
+      }
+      els.question.value = message;
+      updateCharCount();
+      syncAnalyzeButton();
+      analyzeImage();
+      return;
+    }
+
+    state.chatBusy = true;
+    if (els.chatSendBtn) { els.chatSendBtn.disabled = true; els.chatSendBtn.textContent = 'Sending...'; }
+    clearQuickActions();
+
+    const displayMsg = message || '[Image attached]';
+    appendChatBubble('user', displayMsg);
+    if (els.chatInput) { els.chatInput.value = ''; }
+
+    const historyForApi = state.conversation.slice(-12);
+    state.conversation.push({ role: 'user', content: message || '[User attached an image]' });
+    const attachedChatFile = state.chatFile;
+
+    const body = new FormData();
+    body.append('message', message);
+    body.append('language', state.language || 'auto');
+    body.append('agent', state.agent || 'general');
+    body.append('history', JSON.stringify(historyForApi));
+    // Send newly attached chat image, otherwise resend original context image for visual continuity.
+    if (hasChatImage && attachedChatFile) {
+      body.append('image', attachedChatFile, attachedChatFile.name);
+      body.append('contextHint', 'User attached a new image in chat. If unrelated to previous problem, set isNewProblem true and analyze it as a new problem.');
+    } else if (state.contextImage) {
+      body.append('image', state.contextImage, state.contextImage.name);
+      body.append('contextHint', 'Original context image attached for reference.');
+    }
+    clearChatAttachment();
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        body,
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      const raw = await response.text();
+      let data = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!response.ok || !data || data.success !== true) {
+        const msg = data && data.error && data.error.message;
+        throw new Error(msg || friendlyStatusMessage(response.status));
+      }
+      const analysis = data.analysis || {};
+      const isNewProblem = Boolean(analysis.isNewProblem || (data.meta && data.meta.newProblem));
+
+      if (isNewProblem) {
+        // Start fresh context around this new problem, but keep chat visible.
+        state.conversation = [];
+        if (hasChatImage && attachedChatFile) {
+          state.contextImage = attachedChatFile;
+          // Update preview to the new problem image
+          state.file = attachedChatFile;
+          revokePreviewUrl();
+          state.previewUrl = URL.createObjectURL(attachedChatFile);
+          if (els.previewImage) {
+            els.previewImage.src = state.previewUrl;
+            els.previewImage.alt = `Preview of ${attachedChatFile.name}`;
+          }
+          if (els.fileName) els.fileName.textContent = attachedChatFile.name;
+          if (els.fileMeta) els.fileMeta.textContent = formatBytes(attachedChatFile.size);
+        }
+        state.lastResult = { analysis, meta: data.meta || {}, question: message };
+        const userMsg = message || '[Image uploaded for analysis]';
+        state.conversation.push({ role: 'user', content: userMsg });
+        const assistantMsg = buildAssistantContextMessage(analysis);
+        if (assistantMsg) state.conversation.push({ role: 'assistant', content: assistantMsg });
+        renderAnalysis(analysis, data.meta || {});
+      } else {
+        state.lastResult = { analysis, meta: data.meta || {}, question: message };
+        const assistantMsg = buildAssistantContextMessage(analysis) || textValue(analysis.reply) || textValue(analysis.summary);
+        state.conversation.push({ role: 'assistant', content: assistantMsg });
+        if (state.conversation.length > 20) state.conversation = state.conversation.slice(-20);
+        // Update result cards with latest structured answer when meaningful.
+        if (analysis.summary || analysis.problem || analysis.steps?.length || analysis.why) {
+          renderAnalysis(analysis, data.meta || {});
+        }
+      }
+
+      const reply = textValue(analysis.reply)
+        || textValue(analysis.summary)
+        || (Array.isArray(analysis.steps) && analysis.steps.length ? analysis.steps.map((s, i) => `${i + 1}. ${s}`).join('\n') : '')
+        || 'I understood your message. Could you share a bit more detail?';
+
+      appendChatBubble('assistant', reply);
+      renderQuickActions(analysis);
+    } catch (error) {
+      // remove last user message from context on failure to avoid poisoning history
+      if (state.conversation.length && state.conversation[state.conversation.length - 1].role === 'user') {
+        state.conversation.pop();
+      }
+      if (error.name === 'AbortError') {
+        appendChatBubble('assistant', 'The request took too long. Please try again.');
+      } else {
+        appendChatBubble('assistant', `Sorry — ${error.message || 'Something went wrong. Please try again.'}`);
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      state.chatBusy = false;
+      if (els.chatSendBtn) { els.chatSendBtn.disabled = false; els.chatSendBtn.textContent = 'Send'; }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      Copy result
      ------------------------------------------------------------------------ */
 
@@ -1279,6 +1661,7 @@
 
     push('QUICK FIX', analysis.quickFix);
     push('IMPORTANT', analysis.warning);
+    push('PREVENTION', analysis.prevention);
 
     if (analysis.confidence && analysis.confidence.level) {
       const level = analysis.confidence.level;

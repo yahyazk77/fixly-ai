@@ -247,7 +247,7 @@
           <div class="analyzer-topbar">
             <div class="analyzer-status">
               <span class="status-dot" id="statusDot" aria-hidden="true"></span>
-              <span id="statusLabel" aria-live="polite">Ready for an image</span>
+              <span id="statusLabel" aria-live="polite">Ready for an image or question</span>
             </div>
             <span class="console-tag">FIXLY VISION ENGINE</span>
           </div>
@@ -338,43 +338,66 @@
 
             <div class="question-field">
               <div class="label-row">
-                <label for="question">What do you want to know?</label>
-                <span class="optional">Optional</span>
+                <label for="question">Describe your problem or ask a question</label>
+                <span class="optional">Image or text — or both</span>
               </div>
               <div class="textarea-wrap">
                 <textarea
                   id="question"
                   name="question"
                   rows="3"
-                  maxlength="700"
-                  placeholder="e.g. Why is this happening, and how do I fix it?"
+                  maxlength="2000"
+                  placeholder="Type a problem, paste an error, or ask about the image... (Enter to send, Shift+Enter for new line)"
                   aria-describedby="questionHelp"
                 ></textarea>
-                <span class="char-count" id="charCount" aria-hidden="true">0 / 700</span>
+                <span class="char-count" id="charCount" aria-hidden="true">0 / 2000</span>
               </div>
               <p class="visually-hidden" id="questionHelp">
-                Optional. Describe what you want to know about the uploaded image.
+                Optional if you upload an image. You can also type a problem without an image. Press Enter to send, Shift+Enter for a new line.
               </p>
               <div class="question-footer">
-                <div class="suggestion-chips" aria-label="Example questions">
+                <div class="suggestion-chips" aria-label="Example prompts">
                   <button class="chip" type="button" data-question="Why is this happening, and how do I fix it?">Why is this happening?</button>
-                  <button class="chip" type="button" data-question="What does this mean? Explain it simply.">What does this mean?</button>
-                  <button class="chip" type="button" data-question="What should I click or do next?">What should I do next?</button>
-                  <button class="chip" type="button" data-question="Is this an error, or is it normal?">Is this an error?</button>
+                  <button class="chip" type="button" data-question="What does this mean? Explain it simply.">Explain simply</button>
+                  <button class="chip" type="button" data-question="My laptop is connected to Wi-Fi but there is no internet.">Wi-Fi no internet</button>
+                  <button class="chip" type="button" data-question="What should I do next?">What should I do next?</button>
                 </div>
               </div>
             </div>
 
             <div class="submit-row">
-              <p class="privacy-note">
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <rect x="3" y="7" width="10" height="7" rx="1.6" stroke="currentColor" stroke-width="1.2"/>
-                  <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.2"/>
-                </svg>
-                Your image is processed securely to generate this analysis. It is not stored by
-                FIXLY AI.
-              </p>
-              <button class="btn btn-primary btn-lg analyze-btn" type="submit" id="analyzeBtn" disabled>
+              <div class="submit-row-left">
+                <div class="control-row">
+                  <label class="language-control" for="languageSelect">
+                    <span class="language-label">Response language</span>
+                    <select id="languageSelect" name="language" class="language-select" aria-label="Response language">
+                      <option value="auto">Auto-detect</option>
+                      <option value="en">English</option>
+                      <option value="ur">اردو (Urdu)</option>
+                      <option value="ur-latn">Roman Urdu</option>
+                      <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                      <option value="ps">پښتو (Pashto)</option>
+                      <option value="sd">سنڌي (Sindhi)</option>
+                      <option value="bal">بلوچی (Balochi)</option>
+                    </select>
+                  </label>
+                  <label class="language-control" for="agentSelect">
+                    <span class="language-label">Mode</span>
+                    <select id="agentSelect" name="agent" class="language-select" aria-label="Assistant mode">
+                      <option value="general">General</option>
+                      <option value="coding">Coding</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="privacy-note">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="3" y="7" width="10" height="7" rx="1.6" stroke="currentColor" stroke-width="1.2"/>
+                    <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.2"/>
+                  </svg>
+                  Processed securely. Not stored by FIXLY AI.
+                </p>
+              </div>
+              <button class="btn btn-primary btn-lg analyze-btn" type="submit" id="analyzeBtn">
                 <span class="btn-spinner" aria-hidden="true"></span>
                 <span id="analyzeBtnLabel">Analyze with FIXLY AI</span>
                 <svg class="icon btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -463,7 +486,7 @@
 
             <div class="result-actions">
               <button class="btn btn-primary" type="button" id="analyzeAnother">
-                Analyze another image
+                New problem
                 <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -475,6 +498,40 @@
                 </svg>
                 Copy analysis
               </button>
+            </div>
+
+            <div class="chat-panel" id="chatPanel" aria-label="Follow-up chat">
+              <div class="chat-panel-head">
+                <div>
+                  <p class="result-kicker">Continue this problem</p>
+                  <h4>Ask a follow-up</h4>
+                </div>
+                <p class="chat-panel-note">Same context. No need to re-upload the original image.</p>
+              </div>
+              <div class="chat-log" id="chatLog" aria-live="polite"></div>
+              <div class="chat-quick-actions" id="chatQuickActions" hidden></div>
+              <form class="chat-form" id="chatForm" novalidate>
+                <div class="chat-input-wrap">
+                  <textarea
+                    id="chatInput"
+                    rows="2"
+                    maxlength="2000"
+                    placeholder="Ask a follow-up... (Enter to send, Shift+Enter for new line)"
+                    aria-label="Follow-up message"
+                  ></textarea>
+                  <div class="chat-form-actions">
+                    <label class="btn btn-ghost btn-sm chat-attach-btn" for="chatImageInput">
+                      Attach image
+                    </label>
+                    <input class="visually-hidden" type="file" id="chatImageInput" accept="image/jpeg,image/png,image/webp,image/gif" />
+                    <button class="btn btn-primary btn-sm" type="submit" id="chatSendBtn">Send</button>
+                  </div>
+                </div>
+                <div class="chat-attachment" id="chatAttachment" hidden>
+                  <span id="chatAttachmentName"></span>
+                  <button type="button" class="link-button" id="chatAttachmentRemove">Remove</button>
+                </div>
+              </form>
             </div>
           </div>
 

@@ -9,31 +9,45 @@ const { AppError } = require('./errors');
  */
 
 const LIMITS = {
-  title: 140,
-  summary: 5000,
-  problem: 4000,
-  why: 5000,
-  step: 900,
-  steps: 15,
-  quickFix: 1500,
+  title: 160,
+  summary: 8000,
+  problem: 5000,
+  why: 6000,
+  step: 1200,
+  steps: 20,
+  quickFix: 2000,
   warning: 2500,
+  prevention: 3000,
+  reply: 8000,
   reason: 400,
-  followUp: 6,
-  followUpItem: 300,
+  followUp: 8,
+  followUpItem: 400,
   category: 48,
+  evidence: 8,
+  evidenceItem: 400,
+  nextQuestion: 500,
+  verifyFixQuestion: 300,
+  safetyLevel: 24,
 };
 
 const ALIASES = {
   title: ['title', 'headline', 'issueTitle'],
-  summary: ['summary', 'whatIFound', 'what_i_found', 'findings', 'observation', 'whatISee'],
-  problem: ['problem', 'theProblem', 'issue', 'diagnosis'],
+  summary: ['summary', 'whatIFound', 'what_i_found', 'findings', 'observation', 'whatISee', 'whatHappened'],
+  problem: ['problem', 'theProblem', 'issue', 'diagnosis', 'problemDetected'],
   why: ['why', 'whyThisHappens', 'why_this_happens', 'cause', 'possibleCause', 'possibleCauses'],
-  steps: ['steps', 'whatYouShouldDo', 'what_you_should_do', 'instructions', 'solutionSteps', 'recommendedSteps'],
+  evidence: ['evidence', 'evidencePoints', 'observations', 'visibleEvidence'],
+  steps: ['steps', 'whatYouShouldDo', 'what_you_should_do', 'instructions', 'solutionSteps', 'recommendedSteps', 'recommendedSolution'],
   quickFix: ['quickFix', 'quick_fix', 'quickSolution', 'simpleFix'],
-  warning: ['warning', 'important', 'caution', 'safety'],
+  warning: ['warning', 'important', 'caution', 'safety', 'safetyWarning'],
+  prevention: ['prevention', 'prevent', 'howToPrevent', 'preventionTips'],
+  safetyLevel: ['safetyLevel', 'safety_level', 'riskLevel'],
+  reply: ['reply', 'chatReply', 'message', 'response'],
   confidence: ['confidence', 'certainty'],
   needsMoreInfo: ['needsMoreInfo', 'needs_more_information', 'insufficientInformation'],
-  followUp: ['followUp', 'follow_up', 'whatWouldHelp', 'additionalInfoNeeded'],
+  nextQuestion: ['nextQuestion', 'next_question', 'bestNextQuestion', 'question'],
+  followUp: ['followUp', 'follow_up', 'whatWouldHelp', 'additionalInfoNeeded', 'clarificationQuestions'],
+  verifyFixQuestion: ['verifyFixQuestion', 'verify_fix_question', 'verifyFix', 'didThisFix'],
+  isNewProblem: ['isNewProblem', 'is_new_problem', 'newProblem'],
   category: ['category', 'type'],
 };
 
@@ -162,6 +176,22 @@ function extractJson(text) {
   return null;
 }
 
+function cleanEvidence(value) {
+  const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split('\n') : [];
+  return items
+    .map((item) => cleanString(item, LIMITS.evidenceItem).replace(/^[-*•]\s*/, ''))
+    .filter(Boolean)
+    .slice(0, LIMITS.evidence);
+}
+
+function normalizeSafetyLevel(value) {
+  const text = cleanString(value, LIMITS.safetyLevel).toLowerCase();
+  if (['safe', 'caution', 'professional'].includes(text)) return text;
+  if (/high[- ]?voltage|gas|fire|professional|technician/.test(text)) return 'professional';
+  if (/caution|careful|risk/.test(text)) return 'caution';
+  return '';
+}
+
 function hasUsefulContent(analysis) {
   return Boolean(
     analysis.summary ||
@@ -169,6 +199,9 @@ function hasUsefulContent(analysis) {
       analysis.why ||
       analysis.quickFix ||
       analysis.warning ||
+      analysis.prevention ||
+      analysis.reply ||
+      analysis.nextQuestion ||
       analysis.steps.length > 0,
   );
 }
@@ -179,20 +212,29 @@ function normalizeAnalysis(raw) {
     summary: cleanBlock(pick(raw, ALIASES.summary), LIMITS.summary),
     problem: cleanBlock(pick(raw, ALIASES.problem), LIMITS.problem),
     why: cleanBlock(pick(raw, ALIASES.why), LIMITS.why, { bullets: Array.isArray(pick(raw, ALIASES.why)) }),
+    evidence: cleanEvidence(pick(raw, ALIASES.evidence)),
     steps: cleanSteps(pick(raw, ALIASES.steps)),
     quickFix: cleanBlock(pick(raw, ALIASES.quickFix), LIMITS.quickFix),
     warning: cleanBlock(pick(raw, ALIASES.warning), LIMITS.warning),
+    prevention: cleanBlock(pick(raw, ALIASES.prevention), LIMITS.prevention),
+    safetyLevel: normalizeSafetyLevel(pick(raw, ALIASES.safetyLevel)),
+    reply: cleanBlock(pick(raw, ALIASES.reply), LIMITS.reply),
     confidence: normalizeConfidence(pick(raw, ALIASES.confidence)),
     needsMoreInfo: normalizeBoolean(pick(raw, ALIASES.needsMoreInfo)),
+    nextQuestion: cleanString(pick(raw, ALIASES.nextQuestion), LIMITS.nextQuestion),
     followUp: cleanFollowUp(pick(raw, ALIASES.followUp)),
+    verifyFixQuestion: cleanString(pick(raw, ALIASES.verifyFixQuestion), LIMITS.verifyFixQuestion),
+    isNewProblem: normalizeBoolean(pick(raw, ALIASES.isNewProblem)),
     category: cleanString(pick(raw, ALIASES.category), LIMITS.category),
   };
 
-  // If the model flagged insufficient information, make that explicit rather
-  // than letting an empty "problem" card look like a successful diagnosis.
-  if (analysis.needsMoreInfo && !analysis.problem && !analysis.summary) {
+  if (analysis.needsMoreInfo && !analysis.problem && !analysis.summary && !analysis.reply) {
     analysis.summary =
-      "The image does not contain enough clear information for a confident analysis. Upload a sharper image, include the full error message, or describe what you were doing when the issue appeared.";
+      'I do not have enough clear information to give a confident answer yet. Please share a clearer image, more context, or the exact error/question.';
+  }
+
+  if (analysis.needsMoreInfo && !analysis.nextQuestion && analysis.followUp.length > 0) {
+    analysis.nextQuestion = analysis.followUp[0];
   }
 
   return analysis;
@@ -204,12 +246,19 @@ function buildPlainTextFallback(text) {
     summary: text.slice(0, LIMITS.summary),
     problem: '',
     why: '',
+    evidence: [],
     steps: [],
     quickFix: '',
     warning: '',
+    prevention: '',
+    safetyLevel: '',
+    reply: '',
     confidence: { level: null, reason: '' },
     needsMoreInfo: false,
+    nextQuestion: '',
     followUp: [],
+    verifyFixQuestion: '',
+    isNewProblem: false,
     category: '',
     format: 'text',
   };

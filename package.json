@@ -9,7 +9,12 @@
   },
   "scripts": {
     "start": "node backend/server.js",
-    "dev": "node --watch backend/server.js"
+    "dev": "node --watch backend/server.js",
+    "test": "playwright test",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:report": "playwright show-report",
+    "test:real-ai": "set REAL_AI_TESTS=1&& playwright test --project=desktop-chromium tests/real-ai"
   },
   "keywords": [
     "ai",
@@ -28,5 +33,9 @@
     "helmet": "^8.0.0",
     "multer": "^2.0.0",
     "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11"
   }
 }

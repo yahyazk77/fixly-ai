@@ -2,7 +2,7 @@
 
 const config = require('../config');
 const { AppError } = require('../utils/errors');
-const { SYSTEM_PROMPT, buildUserPrompt } = require('../prompts');
+const { SYSTEM_PROMPT, buildUserPrompt, resolveLanguage } = require('../prompts');
 
 const USER_AGENT = 'FIXLY-AI/1.0';
 
@@ -14,24 +14,44 @@ function safeLogSnippet(value) {
 
 async function postJson(url, headers, body, signal) {
   let response;
+  let lastNetworkError;
 
-  try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'User-Agent': USER_AGENT, ...headers },
-      body: JSON.stringify(body),
-      signal,
-    });
-  } catch (error) {
-    if (error?.name === 'AbortError') {
-      throw new AppError(
-        504,
-        'AI_TIMEOUT',
-        'FIXLY AI took too long to analyze that image. Please try again with a smaller or clearer image.',
-      );
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'User-Agent': USER_AGENT, ...headers },
+        body: JSON.stringify(body),
+        signal,
+      });
+      lastNetworkError = null;
+      if (!response.ok && [502, 503, 504].includes(response.status) && attempt === 0 && !signal?.aborted) {
+        await response.text().catch(() => '');
+        console.warn(`[ai] retryable provider status ${response.status}, retrying...`);
+        await new Promise((r) => setTimeout(r, 700));
+        response = null;
+        continue;
+      }
+      break;
+    } catch (error) {
+      if (error?.name === 'AbortError') {
+        throw new AppError(
+          504,
+          'AI_TIMEOUT',
+          'FIXLY AI took too long to respond. Please try again.',
+        );
+      }
+      lastNetworkError = error;
+      console.error(`[ai] network error (attempt ${attempt + 1}): ${safeLogSnippet(error?.message)}`);
+      if (attempt === 0 && !signal?.aborted) {
+        await new Promise((r) => setTimeout(r, 600));
+        continue;
+      }
     }
+  }
 
-    console.error(`[ai] network error: ${safeLogSnippet(error?.message)}`);
+  if (!response) {
+    console.error(`[ai] network error: ${safeLogSnippet(lastNetworkError?.message)}`);
     throw new AppError(
       503,
       'AI_UNAVAILABLE',
@@ -129,32 +149,77 @@ function extractAnthropicText(data) {
     .trim();
 }
 
-async function callOpenAiCompatible({ imageBuffer, mimeType, question, signal }) {
-  const dataUri = `data:${mimeType};base64,${imageBuffer.toString('base64')}`;
+function sanitizeHistory(history) {
+  if (!Array.isArray(history)) return [];
+  const max = Number.isFinite(config.maxHistoryMessages) ? config.maxHistoryMessages : 12;
+  return history
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+    .slice(-max)
+    .map((m) => {
+      const text = String(m.content ?? '').replace(/\u0000/g, '').trim().slice(0, 4000);
+      return { role: m.role, content: text };
+    })
+    .filter((m) => m.content);
+}
+
+function buildOpenAiUserContent({ prompt, imageBuffer, mimeType }) {
+  if (imageBuffer && mimeType) {
+    const dataUri = `data:${mimeType};base64,${imageBuffer.toString('base64')}`;
+    return [
+      { type: 'text', text: prompt },
+      { type: 'image_url', image_url: { url: dataUri, detail: 'high' } },
+    ];
+  }
+  return prompt;
+}
+
+function buildAnthropicUserContent({ prompt, imageBuffer, mimeType }) {
+  const parts = [];
+  if (imageBuffer && mimeType) {
+    parts.push({
+      type: 'image',
+      source: {
+        type: 'base64',
+        media_type: mimeType,
+        data: imageBuffer.toString('base64'),
+      },
+    });
+  }
+  parts.push({ type: 'text', text: prompt });
+  return parts;
+}
+
+async function callOpenAiCompatible({ imageBuffer, mimeType, question, language, mode, history, agent, contextHint, signal }) {
+  const prompt = buildUserPrompt({ question, language, hasImage: Boolean(imageBuffer), mode, agent, contextHint });
+  const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
+
+  if (mode === 'chat') {
+    for (const item of sanitizeHistory(history)) {
+      messages.push({ role: item.role, content: item.content });
+    }
+  }
+
+  messages.push({
+    role: 'user',
+    content: buildOpenAiUserContent({ prompt, imageBuffer, mimeType }),
+  });
+
+  const selectedModel = agent === 'coding' && config.ai.codingModel ? config.ai.codingModel : config.ai.model;
+  const maxTokens = agent === 'coding' ? (config.ai.codingMaxTokens || config.ai.maxTokens) : config.ai.maxTokens;
 
   const data = await postJson(
     config.ai.apiUrl,
     { Authorization: `Bearer ${config.ai.apiKey}` },
     {
-      model: config.ai.model,
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: buildUserPrompt(question) },
-            { type: 'image_url', image_url: { url: dataUri, detail: 'high' } },
-          ],
-        },
-      ],
-      max_tokens: config.ai.maxTokens,
+      model: selectedModel,
+      messages,
+      max_tokens: maxTokens,
       ...(config.ai.jsonMode ? { response_format: { type: 'json_object' } } : {}),
     },
     signal,
   );
 
   const text = extractOpenAiText(data);
-
   if (!text) {
     const finishReason = data?.choices?.[0]?.finish_reason;
     const refusal = data?.choices?.[0]?.message?.refusal;
@@ -166,14 +231,31 @@ async function callOpenAiCompatible({ imageBuffer, mimeType, question, signal })
     throw new AppError(
       502,
       'AI_EMPTY_RESPONSE',
-      'The AI service returned an empty analysis. Please try again.',
+      'The AI service returned an empty response. Please try again.',
     );
   }
-
   return text;
 }
 
-async function callAnthropic({ imageBuffer, mimeType, question, signal }) {
+async function callAnthropic({ imageBuffer, mimeType, question, language, mode, history, agent, contextHint, signal }) {
+  const prompt = buildUserPrompt({ question, language, hasImage: Boolean(imageBuffer), mode, agent, contextHint });
+  const messages = [];
+
+  if (mode === 'chat') {
+    for (const item of sanitizeHistory(history)) {
+      // Anthropic messages must alternate in practice; keep simple text content.
+      messages.push({ role: item.role, content: item.content });
+    }
+  }
+
+  messages.push({
+    role: 'user',
+    content: buildAnthropicUserContent({ prompt, imageBuffer, mimeType }),
+  });
+
+  const selectedModel = agent === 'coding' && config.ai.codingModel ? config.ai.codingModel : config.ai.model;
+  const maxTokens = agent === 'coding' ? (config.ai.codingMaxTokens || config.ai.maxTokens) : config.ai.maxTokens;
+
   const data = await postJson(
     config.ai.apiUrl,
     {
@@ -181,48 +263,31 @@ async function callAnthropic({ imageBuffer, mimeType, question, signal }) {
       'anthropic-version': '2023-06-01',
     },
     {
-      model: config.ai.model,
-      max_tokens: config.ai.maxTokens,
+      model: selectedModel,
+      max_tokens: maxTokens,
       system: SYSTEM_PROMPT,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: mimeType,
-                data: imageBuffer.toString('base64'),
-              },
-            },
-            { type: 'text', text: buildUserPrompt(question) },
-          ],
-        },
-      ],
+      messages,
     },
     signal,
   );
 
   const text = extractAnthropicText(data);
-
   if (!text) {
     console.error(`[ai] empty completion (stop_reason=${safeLogSnippet(data?.stop_reason)})`);
     throw new AppError(
       502,
       'AI_EMPTY_RESPONSE',
-      'The AI service returned an empty analysis. Please try again.',
+      'The AI service returned an empty response. Please try again.',
     );
   }
-
   return text;
 }
 
 /**
- * Send a prepared image to the configured vision provider.
- * The provider is selected by AI_API_STYLE; the route layer never needs to know.
+ * Send a request to the configured AI provider.
+ * Supports image-only, text-only, image+text, and follow-up chat.
  */
-async function requestAnalysis({ imageBuffer, mimeType, question }) {
+async function requestAnalysis({ imageBuffer, mimeType, question, language = 'auto', mode = 'analyze', history = [], agent = 'general', contextHint = '' }) {
   if (!config.ai.isConfigured) {
     throw new AppError(
       503,
@@ -236,13 +301,23 @@ async function requestAnalysis({ imageBuffer, mimeType, question }) {
   const startedAt = Date.now();
 
   try {
-    const payload = { imageBuffer, mimeType, question, signal: controller.signal };
+    const payload = {
+      imageBuffer,
+      mimeType,
+      question,
+      language: resolveLanguage(language),
+      mode: mode === 'chat' ? 'chat' : 'analyze',
+      history,
+      agent: agent === 'coding' ? 'coding' : 'general',
+      contextHint: typeof contextHint === 'string' ? contextHint.slice(0, 500) : '',
+      signal: controller.signal,
+    };
     const text =
       config.ai.style === 'anthropic'
         ? await callAnthropic(payload)
         : await callOpenAiCompatible(payload);
 
-    return { text, processingMs: Date.now() - startedAt };
+    return { text, processingMs: Date.now() - startedAt, modelUsed: payload.agent === 'coding' ? config.ai.codingModel : config.ai.model };
   } finally {
     clearTimeout(timeout);
   }

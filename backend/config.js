@@ -61,6 +61,7 @@ if (!supportedStyles.includes(aiStyle)) {
 const defaults = AI_DEFAULTS[aiStyle];
 let aiApiUrl = readString('AI_API_URL', defaults.url);
 const aiModel = readString('AI_MODEL', defaults.model);
+const aiCodingModel = readString('AI_CODING_MODEL', aiModel);
 const aiApiKey = readString('AI_API_KEY', '');
 
 try {
@@ -94,10 +95,23 @@ const config = {
   allowedOrigins,
   maxUploadMB,
   maxUploadBytes: maxUploadMB * 1024 * 1024,
-  maxQuestionLength: 700,
+  maxQuestionLength: 2000,
+  maxChatMessageLength: 2000,
+  maxHistoryMessages: 12,
+  maxHistoryChars: 24000,
+  supportedLanguages: [
+    { code: 'auto', label: 'Auto-detect', nativeLabel: 'Auto-detect' },
+    { code: 'en', label: 'English', nativeLabel: 'English' },
+    { code: 'ur', label: 'Urdu', nativeLabel: 'اردو', rtl: true },
+    { code: 'ur-latn', label: 'Roman Urdu', nativeLabel: 'Roman Urdu' },
+    { code: 'pa', label: 'Punjabi', nativeLabel: 'ਪੰਜਾਬੀ' },
+    { code: 'ps', label: 'Pashto', nativeLabel: 'پښتو', rtl: true },
+    { code: 'sd', label: 'Sindhi', nativeLabel: 'سنڌي', rtl: true },
+    { code: 'bal', label: 'Balochi', nativeLabel: 'بلوچی', rtl: true },
+  ],
   rateLimit: {
     windowMs: readInt('RATE_LIMIT_WINDOW_MS', 10 * 60 * 1000, { min: 10_000, max: 24 * 60 * 60 * 1000 }),
-    max: readInt('RATE_LIMIT_MAX', 12, { min: 1, max: 1000 }),
+    max: readInt('RATE_LIMIT_MAX', 20, { min: 1, max: 1000 }),
   },
   image: {
     maxDimension: readInt('IMAGE_MAX_DIMENSION', 1600, { min: 512, max: 2400 }),
@@ -109,10 +123,13 @@ const config = {
     apiKey: aiApiKey,
     apiUrl: aiApiUrl,
     model: aiModel,
+    codingModel: aiCodingModel,
     timeoutMs: readInt('AI_TIMEOUT_MS', 60_000, { min: 5_000, max: 120_000 }),
     maxTokens: readInt('AI_MAX_TOKENS', 1800, { min: 256, max: 8192 }),
+    codingMaxTokens: readInt('AI_CODING_MAX_TOKENS', 2600, { min: 256, max: 8192 }),
     jsonMode: readBool('AI_JSON_MODE', true),
     isConfigured: Boolean(aiApiKey && aiApiUrl && aiModel),
+    codingConfigured: Boolean(aiApiKey && aiApiUrl && aiCodingModel),
   },
 };
 
